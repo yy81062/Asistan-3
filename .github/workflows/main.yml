@@ -1,0 +1,19 @@
+name: APK
+on: [push, workflow_dispatch]
+permissions: {contents: write}
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: 3.35.7}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - uses: actions/cache@v4
+        with: {path: ~/.android/debug.keystore, key: imza}
+      - run: unzip -qo "$(ls asistan*.zip | sort -V | tail -1)" && bash asistan/tools/derle.sh
+      - run: gh release create "v$GITHUB_RUN_NUMBER" asistan/build/app/outputs/flutter-apk/app-release.apk --title "Asistan $GITHUB_RUN_NUMBER" --notes APK
+        env: {GH_TOKEN: '${{ github.token }}'}
